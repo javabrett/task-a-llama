@@ -4,6 +4,11 @@ Vikunja stores everything you care about in two places: the SQLite database
 file and the attachments directory. `task-a-llama` wraps them in a
 three-layer backup strategy.
 
+This page covers local Docker slugs only. For a Vikunja Cloud slug,
+`backup.sh` logs an informational message and exits: Vikunja Cloud manages
+the data. The client-side state worth keeping for Cloud slugs (API tokens,
+`sync-state.json`) is listed in [new-machine.md](new-machine.md).
+
 ## What gets backed up
 
 | Layer | Format | Location | Purpose |
@@ -130,10 +135,10 @@ before overwriting.
 ### From a SQL dump
 
 ```bash
-./bin/restore.sh sql ~/code/task-a-llama-pasture/tasks.sql
+./bin/restore.sh sql ~/src/task-a-llama-pasture/tasks.sql
 ```
 
-Restores the database only. Attachments in `runtime_dir/files/` are left
+Restores the database only. Attachments in `~/vikunja-<slug>/files/` are left
 alone. Use this when the binary snapshots are gone and you only have the
 Git-tracked SQL dump.
 
@@ -174,11 +179,11 @@ Steps:
 
 ```bash
 # 1. Clone the framework
-git clone <framework-url> ~/code/task-a-llama
-cd ~/code/task-a-llama
+git clone <framework-url> ~/src/task-a-llama
+cd ~/src/task-a-llama
 
 # 2. Clone the data repo
-git clone <data-repo-url> ~/code/task-a-llama-pasture
+git clone <data-repo-url> ~/src/task-a-llama-pasture
 
 # 3. Configure
 cp config.example.yml config.yml
@@ -191,7 +196,7 @@ $EDITOR config.yml       # confirm paths
 ./bin/down.sh
 
 # 6. Restore from the SQL dump
-./bin/restore.sh sql ~/code/task-a-llama-pasture/tasks.sql
+./bin/restore.sh sql ~/src/task-a-llama-pasture/tasks.sql
 ```
 
 At step 6 the restore script starts the stack back up for you. Log in with
@@ -207,12 +212,13 @@ fine; if you rely on attachments, keep a binary snapshot off-site
 
 ## Troubleshooting
 
-**`database not found`** - the stack has never been bootstrapped, or
-`runtime_dir` in `config.yml` points somewhere unexpected. Confirm:
+**`database not found`** - the slug has never been bootstrapped. The
+runtime directory is derived from the slug name (`~/vikunja-<slug>/`);
+it is not configurable in `config.yml`. Confirm:
 
 ```bash
-yq '.runtime_dir' config.yml
-ls "$(yq -r '.runtime_dir' config.yml | sed "s|^~|$HOME|")/db/"
+cat ~/.config/task-a-llama/active   # the slug used when none is given
+ls ~/vikunja-<slug>/db/
 ```
 
 **`--commit requires a git repo at ...`** - clone the data repo to the

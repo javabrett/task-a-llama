@@ -4,6 +4,11 @@ Full walkthrough from fresh clone to a running Vikunja. This complements the
 abbreviated Quick Start in [README.md](../README.md) with the detail you'll
 want on a first install.
 
+Using Vikunja Cloud rather than a local stack? Steps 3-5 and Docker do not
+apply; see [Adding a Vikunja Cloud slug](multi-environment.md#adding-a-vikunja-cloud-slug),
+then continue from step 6. Moving an existing setup to a new machine? See
+[new-machine.md](new-machine.md).
+
 ## Prerequisites
 
 All installed and on `PATH`:
@@ -13,7 +18,7 @@ All installed and on `PATH`:
 | Docker (with `docker compose` subcommand) | Runs the Vikunja container | Docker Desktop, [OrbStack](https://orbstack.dev/), or [Colima](https://github.com/abiosoft/colima) |
 | `yq` | Parses `config.yml` | `brew install yq` |
 | `sqlite3` | Used by backup / restore scripts | Ships with macOS; otherwise `brew install sqlite` |
-| `git` | Clones the public skills repo | `xcode-select --install` or `brew install git` |
+| `git` | Clones the framework and skills repos | `xcode-select --install` or `brew install git` |
 | `openssl` | Generates the JWT secret | Ships with macOS |
 
 `bin/bootstrap.sh` checks all of these and fails fast with a clear hint if
@@ -39,10 +44,10 @@ are absent.
 | --- | --- | --- |
 | `task-a-llama-skills` | Public skills repo -- the `/tal` Claude Code skill | Skill usage |
 | `mac-setup/dotfiles/task-a-llama` | Private overlay package (overlay.yml and future private skills), stowed from your dotfiles repo | Custom conventions |
-| `task-a-llama-pasture` | SQL dump history -- committed by `backup.sh --commit` | Backup `--commit`/`--push` flags |
+| `task-a-llama-pasture` | SQL dump history -- committed by `backup.sh --commit` | Backup `--commit`/`--push` flags (local slugs only) |
 
-Bootstrap will clone `task-a-llama-skills` automatically once it exists. The
-other two are never cloned by bootstrap; you manage them yourself.
+Bootstrap never clones any of these; it only reports whether each configured
+path is present. Clone or stow them yourself (step 6 covers the skills repo).
 
 ## 2. Configure
 
@@ -76,11 +81,9 @@ This:
 3. Symlinks `docker-compose.yml` into `~/vikunja-prod/`
 4. Creates `~/vikunja-prod/.env` from `.env.example` and generates a JWT secret
 5. Creates `~/.config/task-a-llama/prod/env` with a placeholder API token
-6. Clones the public skills repo if configured (warning, not fatal, if the
-   remote does not exist yet)
-7. Verifies the private skills and data repo paths exist (warning only -
-   bootstrap never clones private repos for you)
-8. Offers to bring the stack up with `docker compose up -d`
+6. Reports whether the companion repo paths exist (informational only -
+   bootstrap never clones anything for you)
+7. Offers to bring the stack up with `docker compose up -d`
 
 Bootstrap is idempotent. Re-running it is safe; each step is a no-op when
 already complete. Steps that could clobber local edits (e.g. `.env`) are

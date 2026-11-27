@@ -108,7 +108,7 @@ and `task-a-llama-pasture` (data).
 
 Each has a distinct:
 
-- **Visibility** — framework and public skills are potentially public;
+- **Visibility** — framework and public skills are public;
   overlay and data are strictly private
 - **Churn rate** — framework changes occasionally, data commits nightly,
   skills evolve in between

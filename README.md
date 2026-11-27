@@ -19,7 +19,7 @@ It's designed for people who want Asana-style lightweight task management with t
 ## Highlights
 
 - **Single-container Vikunja** with SQLite backend, running on localhost via Docker (or OrbStack, or Colima - the runtime doesn't matter)
-- **Claude Code skills** for common operations: capture TODOs from a session into Vikunja, sync Linear issues, daily reviews, backup/restore
+- **Claude Code skills** for common operations: capture TODOs from a session into Vikunja, sync from Linear, Slack and Gmail, daily reviews, backup/restore
 - **Minimal bind-mount footprint** — one SQLite file plus an attachments directory, nothing else persistent
 - **GitOps-style backup** — binary snapshots for point-in-time restore, SQL dumps committed to a private data repo for diffable history
 - **Stow-managed deployment** — framework files live in source control, symlinked into runtime location via [GNU Stow](https://www.gnu.org/software/stow/)
@@ -60,7 +60,7 @@ It's designed for people who want Asana-style lightweight task management with t
 
 Three access vectors, one source of truth. The web UI handles quick-check and touch-up; Claude Code handles capture, bulk work, and reporting; CalDAV (optional) would handle mobile sync if you later decide to expose Vikunja beyond localhost.
 
-Multiple named environments (slugs) can coexist — a local `prod` stack and a `test` stack, or local stacks alongside Vikunja Cloud. Each slug carries its own URL and token; `bin/mode.sh <slug>` switches between them.
+Multiple named environments (slugs) can coexist — a local `prod` stack and a `test` stack, or local stacks alongside Vikunja Cloud. Each slug carries its own URL and token; `bin/mode.sh <slug>` switches between them. With a Vikunja Cloud slug there is no local container at all: the diagram above reduces to Claude Code and the browser talking to `app.vikunja.cloud`.
 
 ---
 
@@ -70,10 +70,10 @@ Multiple named environments (slugs) can coexist — a local `prod` stack and a `
 
 | Repo                         | Visibility       | Contents                                                        | Churn          |
 | ---------------------------- | ---------------- | --------------------------------------------------------------- | -------------- |
-| `task-a-llama`               | Potentially public | Docker Compose, scripts, bootstrap, config schema, README       | Low            |
+| `task-a-llama`               | Public           | Docker Compose, scripts, bootstrap, config schema, README       | Low            |
 | `task-a-llama-skills`        | Public           | AI-agnostic Vikunja knowledge + Claude Code adapter             | Low-to-medium  |
 | `mac-setup/dotfiles/task-a-llama` | Private (dotfiles) | overlay.yml (customer/project conventions) and future private skills | Low-medium |
-| `task-a-llama-pasture`       | Private          | SQL dumps of task database, committed on every backup cycle     | Daily          |
+| `task-a-llama-pasture`       | Private (optional) | SQL dumps of task database, committed on every backup cycle (local slugs only) | Daily          |
 
 **Framework** (`task-a-llama`) is AI-agnostic infrastructure. It knows nothing about Claude; it just runs Vikunja and orchestrates the other repos via a config file.
 
@@ -81,7 +81,7 @@ Multiple named environments (slugs) can coexist — a local `prod` stack and a `
 
 **Private overlay** (`mac-setup/dotfiles/task-a-llama`) holds the personal bits: customer lists, project conventions, writing-style preferences, and any future private skills. Lives in the user's dotfiles repo as a stowed package, placing `overlay.yml` at `~/.config/task-a-llama/overlay.yml` and any private Claude Code skills at `~/.claude/skills/`.
 
-**Data** (`task-a-llama-pasture`) is the SQL dump history — regenerated nightly, committed to Git, pushed to a private remote. Every commit is a snapshot; every diff is a change report.
+**Data** (`task-a-llama-pasture`) is the SQL dump history — regenerated nightly, committed to Git, pushed to a private remote. Every commit is a snapshot; every diff is a change report. It is optional, and only relevant to local Docker slugs: Vikunja Cloud manages its own durability, and `backup.sh` is a no-op for Cloud slugs.
 
 Each repo could be used independently, but the framework config binds them together at runtime.
 
@@ -95,7 +95,7 @@ Once set up, the following work through natural language in any Claude Code sess
 - **Review**: *"What are my open tasks for Rakuten, sorted by priority?"*
 - **Bulk operations**: *"Mark all the 'waiting' tasks on the LG Ad Solutions project as 'next' — we're unblocked now"*
 - **Reporting**: *"Give me a daily summary of what I closed out this week, grouped by customer"*
-- **Cross-tool sync**: *"Pull my assigned Linear issues and reconcile with Vikunja"* (via the `linear-vikunja-sync` skill)
+- **Cross-tool sync**: *"Pull my assigned Linear issues and reconcile with Vikunja"* (via `/tal sync linear`; Slack and Gmail have equivalent syncs, and `/tal sync all` runs them together)
 - **Backup / maintenance**: *"Run the task database backup and push the dump to the pasture repo"*
 
 The skills encapsulate how to do these reliably — with dry-run defaults on destructive operations, with paraphrased summaries of what will happen before anything mutates, and with consistent field mappings across sessions.
@@ -143,7 +143,7 @@ open http://localhost:3456
 ./bin/first-run.sh prod
 ```
 
-Full setup details in [docs/setup.md](docs/setup.md).
+Full setup details in [docs/setup.md](docs/setup.md). Using Vikunja Cloud instead of a local stack? See [docs/multi-environment.md](docs/multi-environment.md#adding-a-vikunja-cloud-slug). Moving an existing setup to a new machine? See [docs/new-machine.md](docs/new-machine.md).
 
 ---
 
@@ -167,7 +167,7 @@ The public skills repo keeps Vikunja knowledge in plain markdown (`knowledge/api
 Only the framework repo knows about the other three. The skills repo doesn't know where data lives; the data repo doesn't know about skills. Cross-repo paths flow through the framework's `config.yml`. This keeps each repo focused and makes renames / relocations cheap.
 
 ### Pin Docker images to minor versions
-`vikunja/vikunja:2.3` rather than `latest` or `2.3.0`. Gets patch updates through Watchtower without being surprised by major version changes that might include schema migrations. Note: Vikunja's Docker Hub tags have no `v` prefix.
+`vikunja/vikunja:2.3` rather than `latest` or `2.3.0`. Picks up patch releases on `docker compose pull` without being surprised by major version changes that might include schema migrations. There is no automatic update monitor; see [docs/design-decisions.md](docs/design-decisions.md) for why Watchtower was removed. Note: Vikunja's Docker Hub tags have no `v` prefix.
 
 ---
 
@@ -180,6 +180,8 @@ Three layers, automated via LaunchAgent:
 3. **Attachments folder** — only matters if tasks have attachments. Included in the tarball backup but usually empty for TODO-style workflows.
 
 Restore is equally straightforward: stop Vikunja, replace `~/vikunja-<slug>/db/vikunja.db` with a snapshot, restart. See [docs/backup-restore.md](docs/backup-restore.md).
+
+All of this applies to local Docker slugs. For Vikunja Cloud slugs the provider holds the data; what you need to keep safe is the client-side state under `~/.config/task-a-llama/` (tokens and sync bookmarks), covered in [docs/new-machine.md](docs/new-machine.md).
 
 ---
 

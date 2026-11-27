@@ -15,7 +15,8 @@ Read `README.md` first for project overview, structure, and design decisions.
 
 - Not the place for AI skills or prompts — those live in `task-a-llama-skills` (public)
   or the `task-a-llama` package in `mac-setup/dotfiles/` (private overlay, stowed from your dotfiles repo)
-- Not the place for task data — that lives in `task-a-llama-pasture` (private data repo)
+- Not the place for task data — that lives in Vikunja itself (Cloud or a local stack); local stacks can
+  also commit SQL dumps to the optional `task-a-llama-pasture` private data repo
 - Not a multi-user or team tool — single user, localhost deployment
 
 ## Conventions
@@ -40,6 +41,7 @@ Read `README.md` first for project overview, structure, and design decisions.
 - `docs/design-decisions.md` — deeper rationale for non-obvious choices
 - `docker-compose.yml` — the runtime stack definition
 - `config.example.yml` — orchestration config schema
+- `docs/new-machine.md` — everything that is not in git, and how to move a setup between machines
 
 ## Vikunja REST conventions
 

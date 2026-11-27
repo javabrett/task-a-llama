@@ -15,7 +15,7 @@ sources:
   # Public AI skills — Vikunja knowledge + AI-runtime adapters
   public_skills:
     repo: https://github.com/your-github-username/task-a-llama-skills.git
-    local: ~/code/task-a-llama-skills
+    local: ~/src/task-a-llama-skills
     stow_target: ~/.claude/skills
     visibility: public
 
@@ -30,7 +30,7 @@ sources:
   # Data repo — SQL dumps of task database, committed on every backup cycle
   data:
     repo: git@github.com:your-github-username/task-a-llama-pasture.git
-    local: ~/code/task-a-llama-pasture
+    local: ~/src/task-a-llama-pasture
     visibility: private
     # If true, bootstrap imports the SQL dump on fresh setup
     restore_on_bootstrap: true
@@ -47,7 +47,7 @@ backup:
   # Where point-in-time binary snapshots go (rolling retention)
   binary_dir: ~/backups/task-a-llama
   # Where the SQL dump is written (committed to data repo)
-  sql_dump_target: ~/code/task-a-llama-pasture/tasks.sql
+  sql_dump_target: ~/src/task-a-llama-pasture/tasks.sql
   # Days of binary snapshots to retain
   retention_days: 7
   # Cron-style schedule for the LaunchAgent (daily at 4am local time)
